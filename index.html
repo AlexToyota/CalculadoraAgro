@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Calculadora Inteligente de Safra & Solo | TechIArgo</title>
+    <link rel="stylesheet" href="styles.css">
+    <!-- Tesseract.js para Fotos (OCR) -->
+    <script src="https://unpkg.com/tesseract.js@v5/dist/tesseract.min.js"></script>
+    <!-- PDF.js para arquivos PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script>
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    </script>
+</head>
+<body>
+
+<div class="app-container">
+    <div class="header-logo">
+        <h1>TechIAgro</h1>
+    </div>
+    <h2>Orçamento e Correção de Solo (Boletim 100)</h2>
+    
+    <!-- Área Total -->
+    <div class="input-group">
+        <label for="area">Área Total da Lavoura (Há)</label>
+        <input type="number" id="area" value="0" oninput="calcular()">
+    </div>
+
+    <!-- SEÇÃO RETRÁTIL DE ANÁLISE DE SOLO (Fechada por padrão, visual limpo) -->
+    <details class="card-section" style="border: 1px solid #e1e8ed; background: #ffffff; border-radius: 12px; padding: 15px; box-shadow: 0 2px 6px rgba(0,0,0,0.03); margin-bottom: 15px;">
+        <summary class="section-title" style="color: #2c3e50; font-weight: 600; cursor: pointer; user-select: none; list-style: none; display: flex; justify-content: space-between; align-items: center;">
+            <span>🌱 Análise de Solo (PDF, Foto ou Manual)</span>
+            <span style="font-size: 0.8rem; color: #7f8c8d; font-weight: normal;">Toque para expandir ▾</span>
+        </summary>
+        
+        <div style="margin-top: 15px; border-top: 1px solid #f1f2f6; padding-top: 12px;">
+            <p class="section-subtitle" style="margin-top: 0; color: #636e72; font-size: 0.85rem;">Envie o PDF/Foto para preenchimento automático ou ajuste os valores livremente abaixo:</p>
+            
+            <!-- Botão de Upload para PDF e Imagens -->
+            <div class="upload-box" onclick="document.getElementById('fileSolo').click()" style="border: 2px dashed #b2bec3; background: #fdfefe; padding: 12px; text-align: center; border-radius: 8px; cursor: pointer; margin-bottom: 15px;">
+                <span class="upload-icon" style="font-size: 1.2rem;">📄📸</span>
+                <span id="uploadText" style="font-size: 0.85rem; color: #2d3436; display: block; margin-top: 4px;">Clique para enviar PDF ou Foto da Análise</span>
+                <input type="file" id="fileSolo" accept="image/*,.pdf" style="display: none;" onchange="processarArquivoSolo(event)">
+            </div>
+
+            <!-- PAINEL DE TEORES DO SOLO (Editável) -->
+            <div class="painel-teores" style="background: #fafbfc; border: 1px solid #eef1f6; border-radius: 8px; padding: 10px;">
+                <div style="font-size: 0.8rem; font-weight: 600; color: #2f3640; margin-bottom: 8px; border-bottom: 1px solid #e1e1e1; padding-bottom: 4px;">
+                    🔍 Raio-X do Solo (Editável)
+                </div>
+                <div style="overflow-x: auto;">
+                    <table style="width: 100%; font-size: 0.75rem; border-collapse: collapse; text-align: left;">
+                        <thead>
+                            <tr style="background: #f1f2f6; color: #353b48;">
+                                <th style="padding: 6px;">Parâmetro</th>
+                                <th style="padding: 6px;">Teor Atual (Editável)</th>
+                                <th style="padding: 6px;">Teor Ideal (Referência)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr style="border-bottom: 1px solid #f1f2f6;">
+                                <td style="padding: 6px; font-weight: 500;">pH (CaCl2)</td>
+                                <td style="padding: 6px;"><input type="number" id="phAtual" value="0" step="0.1" style="width: 70px; padding: 4px; font-size: 0.75rem; border: 1px solid #ccc; border-radius: 4px;"></td>
+                                <td style="padding: 6px; color: #27ae60;">5,5 - 6,5</td>
+                            </tr>
+                            <tr style="border-bottom: 1px solid #f1f2f6;">
+                                <td style="padding: 6px; font-weight: 500;">Matéria Orgânica</td>
+                                <td style="padding: 6px;"><input type="number" id="moAtual" value="0" step="0.1" style="width: 70px; padding: 4px; font-size: 0.75rem; border: 1px solid #ccc; border-radius: 4px;"> g/dm³</td>
+                                <td style="padding: 6px; color: #27ae60;">> 30 g/dm³</td>
+                            </tr>
+                            <tr style="border-bottom: 1px solid #f1f2f6;">
+                                <td style="padding: 6px; font-weight: 500;">Fósforo (P)</td>
+                                <td style="padding: 6px;"><input type="number" id="pAtual" value="0" step="0.1" style="width: 70px; padding: 4px; font-size: 0.75rem; border: 1px solid #ccc; border-radius: 4px;"> mg</td>
+                                <td style="padding: 6px; color: #27ae60;">> 20 - 40 mg</td>
+                            </tr>
+                            <tr style="border-bottom: 1px solid #f1f2f6;">
+                                <td style="padding: 6px; font-weight: 500;">Potássio (K)</td>
+                                <td style="padding: 6px;"><input type="number" id="kAtual" value="0" step="0.1" style="width: 70px; padding: 4px; font-size: 0.75rem; border: 1px solid #ccc; border-radius: 4px;"> mmol</td>
+                                <td style="padding: 6px; color: #27ae60;">> 3,0 mmol</td>
+                            </tr>
+                            <tr style="border-bottom: 1px solid #f1f2f6;">
+                                <td style="padding: 6px; font-weight: 500;">Cálcio (Ca)</td>
+                                <td style="padding: 6px;"><input type="number" id="caAtual" value="0" step="0.1" style="width: 70px; padding: 4px; font-size: 0.75rem; border: 1px solid #ccc; border-radius: 4px;"> mmol</td>
+                                <td style="padding: 6px; color: #27ae60;">> 25 mmol</td>
+                            </tr>
+                            <tr style="border-bottom: 1px solid #f1f2f6;">
+                                <td style="padding: 6px; font-weight: 500;">Magnésio (Mg)</td>
+                                <td style="padding: 6px;"><input type="number" id="mgAtual" value="0" step="0.1" style="width: 70px; padding: 4px; font-size: 0.75rem; border: 1px solid #ccc; border-radius: 4px;"> mmol</td>
+                                <td style="padding: 6px; color: #27ae60;">> 9,0 mmol</td>
+                            </tr>
+                            <tr style="border-bottom: 1px solid #f1f2f6;">
+                                <td style="padding: 6px; font-weight: 500;">CTC (T)</td>
+                                <td style="padding: 6px;"><input type="number" id="ctcSolo" value="0" step="0.1" oninput="calcularCalagem()" style="width: 70px; padding: 4px; font-size: 0.75rem; font-weight: bold; color: #2980b9; border: 1px solid #ccc; border-radius: 4px;"> cmol</td>
+                                <td style="padding: 6px; color: #27ae60;">Referência</td>
+                            </tr>
+                            <tr>
+                                <td style="padding: 6px; font-weight: 500;">Saturação Bases (V%)</td>
+                                <td style="padding: 6px;"><input type="number" id="vAtual" value="0" step="0.1" oninput="calcularCalagem()" style="width: 70px; padding: 4px; font-size: 0.75rem; font-weight: bold; color: #d35400; border: 1px solid #ccc; border-radius: 4px;"> %</td>
+                                <td style="padding: 6px; color: #27ae60;">70% (Meta)</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="grid-2" style="margin-top: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                <div class="input-group">
+                    <label for="vDesejado">V% Desejado</label>
+                    <input type="number" id="vDesejado" value="70" step="0.1" oninput="calcularCalagem()">
+                </div>
+                <div class="input-group">
+                    <label for="prntCalcario">PRNT Calcário (%)</label>
+                    <input type="number" id="prntCalcario" value="80" oninput="calcularCalagem()">
+                </div>
+            </div>
+
+            <!-- Visor do Resultado da Calagem -->
+            <div id="visorCalagem" class="box-calagem" style="margin-top: 12px;">
+                Necessidade de Calcário: <strong>0,00 t/há</strong>
+            </div>
+            
+            <div class="input-group" style="margin-top: 10px;">
+                <label for="valorTonCalcario">Custo da Tonelada na Fazenda (R$)</label>
+                <input type="number" id="valorTonCalcario" value="0" oninput="calcularCalagem()">
+            </div>
+        </div>
+    </details>
+
+    <!-- DIVISÃO 2: Lançamento de Insumos -->
+    <div class="card-section">
+        <div class="section-title">Demais Insumos (Valor Global)</div>
+        <p class="section-subtitle">Sementes, adubos, defensivos e operações:</p>
+        
+        <div class="input-group">
+            <label for="categoriaInsumo">Categoria do Insumo</label>
+            <select id="categoriaInsumo" class="select-input" onchange="verificarOutro()">
+                <option value="Sementes / Mudas">Sementes / Mudas</option>
+                <option value="Adubo / Fertilizante">Adubo / Fertilizante</option>
+                <option value="Fungicida">Fungicida</option>
+                <option value="Herbicida">Herbicida</option>
+                <option value="Inseticida">Inseticida</option>
+                <option value="Adubo Foliar">Adubo Foliar</option>
+                <option value="Operacional / Maquinário">Operacional / Maquinário</option>
+                <option value="Outros">Outros (Personalizado)</option>
+            </select>
+        </div>
+
+        <div class="input-group" id="grupoOutro" style="display: none;">
+            <label for="especifiqueOutro">Especifique qual é o item:</label>
+            <input type="text" id="especifiqueOutro" class="text-input" placeholder="Ex: Frete, Seguro...">
+        </div>
+
+        <div class="input-group">
+            <label for="valorInsumo">Valor Total Gasto (R$)</label>
+            <input type="number" id="valorInsumo" placeholder="Ex: 20000">
+        </div>
+
+        <button class="btn-add" onclick="adicionarCusto()">➕ Adicionar à Lista</button>
+    </div>
+
+    <!-- DIVISÃO 3: Lista de Custos Armazenados -->
+    <div class="card-section">
+        <div class="section-title">Insumos Adicionados & Custo por Há</div>
+        <div id="listaCustos" class="lista-container">
+            <p class="empty-list">Nenhum custo adicionado além do calcário.</p>
+        </div>
+    </div>
+
+    <!-- Visor do Custo Total e Por Hectare Calculado -->
+    <div class="total-custo-box">
+        <div>
+            <span style="display: block; font-size: 0.75rem; color: #576574;">Investimento Total:</span>
+            <span id="visorCustoTotalArea" style="color: #2c3e50; font-size: 0.95rem; font-weight: bold;">R$ 0,00</span>
+        </div>
+        <div style="text-align: right;">
+            <span style="display: block; font-size: 0.75rem; color: #576574;">Custo Médio / Hectare:</span>
+            <span id="visorCustoHa" style="color: #e74c3c; font-size: 1.1rem; font-weight: bold;">R$ 0,00</span>
+        </div>
+    </div>
+
+    <!-- Projeção de Mercado -->
+    <div class="card-section">
+        <div class="section-title">Projeção de Mercado e Venda</div>
+        
+        <div class="input-group" style="margin-top: 10px;">
+            <div class="slider-header">
+                <label>Produtividade Estimada (Sacas/Há)</label>
+                <span class="slider-value" id="prodVal">50</span>
+            </div>
+            <input type="range" id="produtividade" min="0" max="150" value="60" oninput="atualizarSlider('prodVal', this.value)">
+        </div>
+
+        <div class="input-group">
+            <div class="slider-header">
+                <label>Preço de Venda por Saca (R$)</label>
+                <span class="slider-value" id="precoVal">110</span>
+            </div>
+            <input type="range" id="precoSaca" min="0" max="300" value="115" oninput="atualizarSlider('precoVal', this.value)">
+        </div>
+    </div>
+
+    <hr class="divider">
+
+    <!-- Resultados Finais -->
+    <div class="result-group">
+        <span class="result-label">Ponto de Equilíbrio:</span>
+        <span class="result-value" id="pontoEquilibrio">0,00 sc/há</span>
+    </div>
+
+    <div class="result-group">
+        <span class="result-label">Faturamento Total:</span>
+        <span class="result-value" id="faturamentoTotal">R$ 0,00</span>
+    </div>
+
+    <div class="result-group highlight">
+        <span class="result-label">Lucro / Prejuízo Total:</span>
+        <span class="result-value" id="lucroPrejuizo">R$ 0,00</span>
+    </div>
+
+    <!-- Botão de Ação WhatsApp -->
+    <button class="btn-whatsapp" onclick="enviarWhatsApp()">📲 Enviar Orçamento via WhatsApp</button>
+
+    <div class="footer-note">Desenvolvidor por Alex Toyota</div>
+</div>
+
+<script>
+    let meusCustos = [
+        { id: 1, categoria: "Sementes / Mudas", valor: 0 },
+        { id: 2, categoria: "Adubo / Fertilizante", valor: 0 }
+    ];
+
+    let resultadoCalagemGlobal = {
+        tonPorHa: 0,
+        custoTotalCalcario: 0,
+        precisaCalcario: false
+    };
+
+    function formatarMoeda(valor) {
+        return valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    async function processarArquivoSolo(event) {
+        let arquivo = event.target.files[0];
+        if (!arquivo) return;
+
+        let textoLabel = document.getElementById('uploadText');
+        textoLabel.innerText = "⏳ Lendo e extraindo teores da lauda... (Aguarde)";
+
+        let textoLido = "";
+
+        try {
+            if (arquivo.type === 'application/pdf' || arquivo.name.toLowerCase().endsWith('.pdf')) {
+                let arrayBuffer = await arquivo.arrayBuffer();
+                let loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });
+                let pdfDoc = await loadingTask.promise;
+                
+                for (let i = 1; i <= pdfDoc.numPages; i++) {
+                    let page = await pdfDoc.getPage(i);
+                    let textContent = await page.getTextContent();
+                    let pageText = textContent.items.map(item => item.str).join(' ');
+                    textoLido += pageText + " ";
+                }
+            } else {
+                let resultado = await Tesseract.recognize(arquivo, 'por');
+                textoLido = resultado.data.text;
+            }
+
+            let pH = extrairNumeroPorRegex(textoLido, /(?:ph\s*(?:CaCl2|H2O)?).*?([0-9]+[.,][0-9]+)/i);
+            let mo = extrairNumeroPorRegex(textoLido, /(?:m\.?o\.?|mat[ée]ria.*?org[âa]nica).*?([0-9]+[.,][0-9]+)/i);
+            let p = extrairNumeroPorRegex(textoLido, /(?:\bf[oó]sforo\b|\bp\b).*?([0-9]+[.,][0-9]+|[0-9]+)/i);
+            let k = extrairNumeroPorRegex(textoLido, /(?:\bpot[ée]ssio\b|\bk\b).*?([0-9]+[.,][0-9]+|[0-9]+)/i);
+            let ca = extrairNumeroPorRegex(textoLido, /(?:\bc[áa]lcio\b|\bca\b).*?([0-9]+[.,][0-9]+|[0-9]+)/i);
+            let mg = extrairNumeroPorRegex(textoLido, /(?:\bmagn[ée]sio\b|\bmg\b).*?([0-9]+[.,][0-9]+|[0-9]+)/i);
+            let ctc = extrairNumeroPorRegex(textoLido, /(?:ctc\s*\(?t\)?|capacidade.*?troca|valor\s*t).*?([0-9]+[.,][0-9]+|[0-9]+)/i);
+            let v = extrairNumeroPorRegex(textoLido, /(?:v\s*%?|satura[çc][ãa]o.*?bases).*?([0-9]+[.,][0-9]+|[0-9]+)/i);
+
+            if (pH !== null) document.getElementById('phAtual').value = pH;
+            if (mo !== null) document.getElementById('moAtual').value = mo;
+            if (p !== null) document.getElementById('pAtual').value = p;
+            if (k !== null) document.getElementById('kAtual').value = k;
+            if (ca !== null) document.getElementById('caAtual').value = ca;
+            if (mg !== null) document.getElementById('mgAtual').value = mg;
+            if (ctc !== null) document.getElementById('ctcSolo').value = ctc;
+            if (v !== null) document.getElementById('vAtual').value = v;
+
+            textoLabel.innerText = "✅ Lauda lida com sucesso! (Confira os dados abaixo)";
+            calcularCalagem();
+
+        } catch (erro) {
+            console.error("Erro ao processar arquivo:", erro);
+            textoLabel.innerText = "⚠️ Leitura automática falhou. Digite os valores manualmente nos campos.";
+        }
+    }
+
+    function extrairNumeroPorRegex(texto, regex) {
+        let match = texto.match(regex);
+        if (match && match[1]) {
+            let valorStr = match[1].replace(',', '.');
+            let num = parseFloat(valorStr);
+            return isNaN(num) ? null : num;
+        }
+        return null;
+    }
+
+    function atualizarSlider(idTexto, valor) {
+        document.getElementById(idTexto).innerText = valor;
+        calcular();
+    }
+
+    function verificarOutro() {
+        let select = document.getElementById('categoriaInsumo').value;
+        let grupoOutro = document.getElementById('grupoOutro');
+        if (select === 'Outros') {
+            grupoOutro.style.display = 'block';
+        } else {
+            grupoOutro.style.display = 'none';
+            document.getElementById('especifiqueOutro').value = '';
+        }
+    }
+
+    function adicionarCusto() {
+        let categoriaSelect = document.getElementById('categoriaInsumo').value;
+        let valorInput = parseFloat(document.getElementById('valorInsumo').value);
+        let categoriaFinal = categoriaSelect;
+
+        if (categoriaSelect === 'Outros') {
+            let outroTexto = document.getElementById('especifiqueOutro').value.trim();
+            if (!outroTexto) {
+                alert("Por favor, digite o nome do item personalizado.");
+                return;
+            }
+            categoriaFinal = outroTexto;
+        }
+
+        if (!valorInput || valorInput <= 0) {
+            alert("Por favor, digite um valor válido para o insumo.");
+            return;
+        }
+
+        let novoItem = {
+            id: Date.now(),
+            categoria: categoriaFinal,
+            valor: valorInput
+        };
+
+        meusCustos.push(novoItem);
+        document.getElementById('valorInsumo').value = '';
+        document.getElementById('especifiqueOutro').value = '';
+        document.getElementById('categoriaInsumo').value = 'Sementes / Mudas';
+        verificarOutro();
+        
+        renderizarLista();
+        calcular();
+    }
+
+    function removerCusto(id) {
+        meusCustos = meusCustos.filter(item => item.id !== id);
+        renderizarLista();
+        calcular();
+    }
+
+    function renderizarLista() {
+        let container = document.getElementById('listaCustos');
+        container.innerHTML = '';
+
+        if (meusCustos.length === 0) {
+            container.innerHTML = '<p class="empty-list">Nenhum custo adicionado ainda.</p>';
+            return;
+        }
+
+        let area = parseFloat(document.getElementById('area').value) || 1;
+        if (area <= 0) area = 1;
+
+        meusCustos.forEach(item => {
+            let custoHaItem = item.valor / area;
+
+            let div = document.createElement('div');
+            div.className = 'item-lista';
+            div.innerHTML = `
+                <div class="item-info">
+                    <span class="item-cat">${item.categoria}</span>
+                    <span class="item-val">Total: ${formatarMoeda(item.valor)}</span>
+                    <span class="item-ha-calc">Unitário: <strong>${formatarMoeda(custoHaItem)} / Há</strong></span>
+                </div>
+                <button class="btn-remover" onclick="removerCusto(${item.id})">❌ Excluir</button>
+            `;
+            container.appendChild(div);
+        });
+    }
+
+    function calcularCalagem() {
+        let vAtual = parseFloat(document.getElementById('vAtual').value) || 0;
+        let vDesejado = parseFloat(document.getElementById('vDesejado').value) || 0;
+        let ctc = parseFloat(document.getElementById('ctcSolo').value) || 0;
+        let prnt = parseFloat(document.getElementById('prntCalcario').value) || 100;
+        let valorTon = parseFloat(document.getElementById('valorTonCalcario').value) || 0;
+        let area = parseFloat(document.getElementById('area').value) || 1;
+
+        let nc = 0;
+        if (vDesejado > vAtual && prnt > 0) {
+            nc = ((vDesejado - vAtual) / 100) * ctc * (100 / prnt);
+        }
+
+        resultadoCalagemGlobal.tonPorHa = nc;
+        let totalTonArea = nc * area;
+        let custoTotalCalcario = totalTonArea * valorTon;
+        resultadoCalagemGlobal.custoTotalCalcario = custoTotalCalcario;
+
+        let visor = document.getElementById('visorCalagem');
+        if (nc > 0) {
+            resultadoCalagemGlobal.precisaCalcario = true;
+            visor.className = "box-calagem alerta";
+            visor.innerHTML = `<strong>⚠️ Correção Necessária (Boletim 100):</strong><br>Recomendação: <strong>${nc.toFixed(2)} t/há</strong><br><span>Custo Total na Área (${area} Há): ${formatarMoeda(custoTotalCalcario)}</span>`;
+        } else {
+            resultadoCalagemGlobal.precisaCalcario = false;
+            visor.className = "box-calagem ok";
+            visor.innerHTML = `<strong>✅ Solo Corrigido!</strong><br>Não há necessidade de aplicação de calcário neste talhão.`;
+        }
+
+        calcular();
+        return custoTotalCalcario;
+    }
+
+    function calcular() {
+        let area = parseFloat(document.getElementById('area').value) || 1;
+        if (area <= 0) area = 1;
+
+        let custoTotalInsumos = meusCustos.reduce((total, item) => total + item.valor, 0);
+        let custoCalcario = calcularCalagemValorDireto();
+
+        let custoTotalArea = custoTotalInsumos + custoCalcario;
+        let custoPorHa = custoTotalArea / area;
+
+        document.getElementById('visorCustoTotalArea').innerText = formatarMoeda(custoTotalArea);
+        document.getElementById('visorCustoHa').innerText = formatarMoeda(custoPorHa);
+
+        renderizarLista();
+
+        let produtividade = parseFloat(document.getElementById('produtividade').value) || 0;
+        let precoSaca = parseFloat(document.getElementById('precoSaca').value) || 0;
+
+        let faturamentoTotal = area * produtividade * precoSaca;
+        let lucroPrejuizo = faturamentoTotal - custoTotalArea;
+        
+        let pontoEquilibrio = precoSaca > 0 ? (custoPorHa / precoSaca) : 0;
+
+        document.getElementById('pontoEquilibrio').innerText = pontoEquilibrio.toFixed(2) + " sc/há";
+        document.getElementById('faturamentoTotal').innerText = formatarMoeda(faturamentoTotal);
+        document.getElementById('lucroPrejuizo').innerText = formatarMoeda(lucroPrejuizo);
+    }
+
+    function calcularCalagemValorDireto() {
+        let nc = resultadoCalagemGlobal.tonPorHa || 0;
+        let valorTon = parseFloat(document.getElementById('valorTonCalcario').value) || 0;
+        let area = parseFloat(document.getElementById('area').value) || 1;
+        return nc * area * valorTon;
+    }
+
+    function enviarWhatsApp() {
+        let area = document.getElementById('area').value;
+        let custoTotalGeral = document.getElementById('visorCustoTotalArea').innerText;
+        let custoHa = document.getElementById('visorCustoHa').innerText;
+        let produtividade = document.getElementById('produtividade').value;
+        let precoSaca = document.getElementById('precoSaca').value;
+        
+        let faturamento = document.getElementById('faturamentoTotal').innerText;
+        let lucro = document.getElementById('lucroPrejuizo').innerText;
+        let pontoEq = document.getElementById('pontoEquilibrio').innerText;
+
+        let areaNum = parseFloat(area) || 1;
+        if (areaNum <= 0) areaNum = 1;
+
+        let textoItens = "";
+        if (meusCustos.length === 0) {
+            textoItens = "_Nenhum insumo extra lançado_ \n";
+        } else {
+            meusCustos.forEach(item => {
+                let unitHa = item.valor / areaNum;
+                textoItens += `• ${item.categoria}: ${formatarMoeda(item.valor)} | _(${formatarMoeda(unitHa)}/Há)_\n`;
+            });
+        }
+
+        let textoCalcario = resultadoCalagemGlobal.precisaCalcario ? 
+            `• Calcário (Bol. 100): ${resultadoCalagemGlobal.tonPorHa.toFixed(2)} t/Há | Total: ${formatarMoeda(resultadoCalagemGlobal.custoTotalCalcario)}` :
+            `• Calcário: Solo corrigido (Sem necessidade)`;
+
+        let texto = `*🌱 Orçamento & Correção de Solo - TechIArgo*\n\n` +
+                    `• Área Total: ${area} Há\n\n` +
+                    `*Análise de Solo (Boletim 100):*\n` +
+                    `${textoCalcario}\n\n` +
+                    `*Demais Insumos:*\n` +
+                    `${textoItens}\n` +
+                    `*Resumo Financeiro da Safra:*\n` +
+                    `• Investimento Total: ${custoTotalGeral}\n` +
+                    `• Custo Médio/Ha: ${custoHa}\n` +
+                    `• Produtividade: ${produtividade} sc/Há\n` +
+                    `• Preço da Saca: R$ ${precoSaca}\n\n` +
+                    `*Resultados:*\n` +
+                    `• Ponto de Equilíbrio: ${pontoEq}\n` +
+                    `• Faturamento: ${faturamento}\n` +
+                    `• Lucro Estimado: ${lucro}\n\n` +
+                    `_Gerado via Simulador Inteligente TechIArgo._`;
+
+        let url = `https://api.whatsapp.com/send?text=${encodeURIComponent(texto)}`;
+        window.open(url, '_blank');
+    }
+
+    renderizarLista();
+    calcular();
+</script>
+
+</body>
+</html>
